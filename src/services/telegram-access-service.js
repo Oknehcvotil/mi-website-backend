@@ -1,4 +1,25 @@
 const { normalizeTelegramId, normalizeText } = require("../utils/normalizers");
+const {
+  buildAccessGrantedMessage,
+  buildAccessRemovedMessage,
+  buildAddUserUsageMessage,
+  buildAdminHelpMessage,
+  buildAdminProtectedMessage,
+  buildAdminsListMessage: buildAdminsListText,
+  buildAlreadyAdminMessage,
+  buildMyIdMessage,
+  buildOnlyAdminsCanAddUsersMessage,
+  buildOnlyAdminsCanRemoveUsersMessage,
+  buildOnlyAdminsCanViewAdminsMessage,
+  buildOnlyAdminsCanViewUsersMessage,
+  buildRemoveUserUsageMessage,
+  buildUnauthorizedMessage,
+  buildUserAddedMessage,
+  buildUserHelpMessage,
+  buildUserNotAuthorizedMessage,
+  buildUserRemovedMessage,
+  buildUsersListMessage: buildUsersListText,
+} = require("./telegram-texts");
 
 const createTelegramAccessService = ({
   accessStore,
@@ -37,55 +58,30 @@ const createTelegramAccessService = ({
   const getAuthorizedRecipientIds = () =>
     [...new Set([...adminIds, ...accessStore.listAuthorizedUserIds()])];
 
-  const buildAdminHelpMessage = () =>
-    [
-      "You are admin of this bot.",
-      "",
-      "Commands:",
-      "/start - show status",
-      "/help - show commands",
-      "/myid - show your Telegram ID",
-      "/users - list authorized users",
-      "/admins - list admins",
-      "/adduser <telegram_id> - grant access",
-      "/removeuser <telegram_id> - revoke access",
-    ].join("\n");
-
-  const buildUserHelpMessage = () =>
-    [
-      "You have access to this bot.",
-      "",
-      "Commands:",
-      "/start - show status",
-      "/help - show commands",
-      "/myid - show your Telegram ID",
-    ].join("\n");
-
-  const buildUnauthorizedMessage = (userId) =>
-    [
-      "Access denied.",
-      `Your Telegram ID: ${userId}`,
-      "Send this ID to an admin so they can add you.",
-    ].join("\n");
-
   const buildUsersListMessage = () => {
     const regularUsers = accessStore
       .listAuthorizedUserIds()
       .filter((userId) => !isAdmin(userId));
 
-    return [
-      "Admins:",
-      ...adminIds.map((userId) => formatUserLine(userId)),
-      "",
-      "Authorized users:",
-      ...(regularUsers.length > 0
-        ? regularUsers.map((userId) => formatUserLine(userId))
-        : ["- none"]),
-    ].join("\n");
+    return buildUsersListMessageText({
+      adminIds,
+      authorizedUserIds: regularUsers,
+      formatUserLine,
+    });
   };
 
-  const buildAdminsListMessage = () =>
-    ["Admins:", ...adminIds.map((userId) => formatUserLine(userId))].join("\n");
+  const buildAdminsListMessageText = () =>
+    buildAdminsListText({
+      adminIds,
+      formatUserLine,
+    });
+
+  const buildUsersListMessageText = ({ adminIds, authorizedUserIds, formatUserLine }) =>
+    buildUsersListText({
+      adminIds,
+      authorizedUserIds,
+      formatUserLine,
+    });
 
   const extractCommand = (text) => {
     const normalizedMessage = normalizeText(text);
@@ -106,11 +102,11 @@ const createTelegramAccessService = ({
     const userId = normalizeTelegramId(rawUserId);
 
     if (!userId) {
-      return "Usage: /adduser <telegram_id>";
+      return buildAddUserUsageMessage();
     }
 
     if (isAdmin(userId)) {
-      return `User ${userId} is already admin.`;
+      return buildAlreadyAdminMessage(userId);
     }
 
     await accessStore.addUser(userId, adminId);
@@ -118,28 +114,28 @@ const createTelegramAccessService = ({
     try {
       await telegramClient.sendText(
         userId,
-        "Access granted. You can now receive leads and use /help.",
+        buildAccessGrantedMessage(),
       );
     } catch (error) {
       console.error(`Failed to notify user ${userId}:`, error.message);
     }
 
-    return `User ${userId} has been added.`;
+    return buildUserAddedMessage(userId);
   };
 
   const removeAuthorizedUser = async (rawUserId) => {
     const userId = normalizeTelegramId(rawUserId);
 
     if (!userId) {
-      return "Usage: /removeuser <telegram_id>";
+      return buildRemoveUserUsageMessage();
     }
 
     if (isAdmin(userId)) {
-      return `User ${userId} is admin and cannot be removed from admin access in the bot.`;
+      return buildAdminProtectedMessage(userId);
     }
 
     if (!accessStore.hasUser(userId)) {
-      return `User ${userId} is not in the authorized users list.`;
+      return buildUserNotAuthorizedMessage(userId);
     }
 
     await accessStore.removeUser(userId);
@@ -147,13 +143,13 @@ const createTelegramAccessService = ({
     try {
       await telegramClient.sendText(
         userId,
-        "Your access to this bot has been removed by admin.",
+        buildAccessRemovedMessage(),
       );
     } catch (error) {
       console.error(`Failed to notify removed user ${userId}:`, error.message);
     }
 
-    return `User ${userId} has been removed.`;
+    return buildUserRemovedMessage(userId);
   };
 
   const sendAuthorizedHelp = async (chatId, userId) => {
@@ -183,18 +179,22 @@ const createTelegramAccessService = ({
         await sendAuthorizedHelp(chatId, userId);
         return;
       case "/myid":
-        await telegramClient.sendText(chatId, `Your Telegram ID: ${userId}`);
+        await telegramClient.sendText(chatId, buildMyIdMessage(userId));
         return;
       case "/users":
         await telegramClient.sendText(
           chatId,
-          adminUser ? buildUsersListMessage() : "Only admins can view the users list.",
+          adminUser
+            ? buildUsersListMessage()
+            : buildOnlyAdminsCanViewUsersMessage(),
         );
         return;
       case "/admins":
         await telegramClient.sendText(
           chatId,
-          adminUser ? buildAdminsListMessage() : "Only admins can view the admins list.",
+          adminUser
+            ? buildAdminsListMessageText()
+            : buildOnlyAdminsCanViewAdminsMessage(),
         );
         return;
       case "/adduser":
@@ -202,7 +202,7 @@ const createTelegramAccessService = ({
           chatId,
           adminUser
             ? await addAuthorizedUser(userId, parsedCommand.args[0])
-            : "Only admins can add users.",
+            : buildOnlyAdminsCanAddUsersMessage(),
         );
         return;
       case "/removeuser":
@@ -210,7 +210,7 @@ const createTelegramAccessService = ({
           chatId,
           adminUser
             ? await removeAuthorizedUser(parsedCommand.args[0])
-            : "Only admins can remove users.",
+            : buildOnlyAdminsCanRemoveUsersMessage(),
         );
         return;
       default:
@@ -227,7 +227,7 @@ const createTelegramAccessService = ({
     }
 
     if (parsedCommand?.command === "/myid") {
-      await telegramClient.sendText(chatId, `Your Telegram ID: ${userId}`);
+      await telegramClient.sendText(chatId, buildMyIdMessage(userId));
       return;
     }
 
