@@ -1,10 +1,36 @@
 const DIVIDER = "━━━━━━━━━━━━━━";
 
+const buildAdminStartMessage = () =>
+  [
+    "🤖 MI AGENCY Lead Bot",
+    DIVIDER,
+    "Welcome back, admin.",
+    "",
+    "This bot delivers website leads to Telegram and lets you manage team access.",
+    "",
+    "Quick actions:",
+    "• 👥 Users - view who can receive leads",
+    "• ➕ Add user - grant access to a teammate",
+    "• ➖ Remove user - revoke access",
+    "• 🆔 My ID - copy your Telegram ID",
+  ].join("\n");
+
+const buildUserStartMessage = () =>
+  [
+    "🤖 MI AGENCY Lead Bot",
+    DIVIDER,
+    "Welcome.",
+    "",
+    "You can receive new website leads in this chat.",
+    "",
+    "Use the keyboard below to open help or copy your Telegram ID.",
+  ].join("\n");
+
 const buildAdminHelpMessage = () =>
   [
-    "🤖 MI AGENCY Bot",
+    "🤖 MI AGENCY Lead Bot",
     DIVIDER,
-    "You are logged in as admin.",
+    "Admin help center.",
     "",
     "Use the keyboard below or the Telegram command menu.",
     "",
@@ -19,9 +45,9 @@ const buildAdminHelpMessage = () =>
 
 const buildUserHelpMessage = () =>
   [
-    "🤖 MI AGENCY Bot",
+    "🤖 MI AGENCY Lead Bot",
     DIVIDER,
-    "You have access to this bot.",
+    "User help center.",
     "",
     "Use the keyboard below or the Telegram command menu.",
     "",
@@ -39,7 +65,10 @@ const buildUnauthorizedMessage = (userId) =>
     "Send this ID to an admin so they can add you.",
   ].join("\n");
 
-const buildSection = (title, lines) => [title, ...(lines.length > 0 ? lines : ["• none"])];
+const buildSection = (title, lines) => [
+  title,
+  ...(lines.length > 0 ? lines : ["• none"]),
+];
 
 const buildUsersListMessage = ({ adminIds, authorizedUserIds, formatUserLine }) =>
   [
@@ -70,6 +99,7 @@ const buildAdminsListMessage = ({ adminIds, formatUserLine }) =>
 
 const buildAddUserUsageMessage = () => "Usage: /adduser <telegram_id>";
 const buildRemoveUserUsageMessage = () => "Usage: /removeuser <telegram_id>";
+
 const buildAddUserPromptMessage = () =>
   [
     "➕ Add user",
@@ -77,6 +107,7 @@ const buildAddUserPromptMessage = () =>
     "Send the Telegram ID of the user you want to add.",
     "Example: 123456789",
   ].join("\n");
+
 const buildRemoveUserPromptMessage = () =>
   [
     "➖ Remove user",
@@ -84,26 +115,34 @@ const buildRemoveUserPromptMessage = () =>
     "Send the Telegram ID of the user you want to remove.",
     "Example: 123456789",
   ].join("\n");
+
 const buildCancelActionMessage = () => "✖ Action cancelled.";
+
 const buildInvalidTelegramIdMessage = () =>
   "Please send a valid Telegram ID or press Cancel.";
+
 const buildAlreadyAdminMessage = (userId) => `User ${userId} is already admin.`;
+
 const buildUserAddedMessage = (userId) =>
   [
     "✅ User added",
     DIVIDER,
     `Telegram ID: ${userId}`,
   ].join("\n");
+
 const buildUserRemovedMessage = (userId) =>
   [
     "✅ User removed",
     DIVIDER,
     `Telegram ID: ${userId}`,
   ].join("\n");
+
 const buildUserNotAuthorizedMessage = (userId) =>
   `User ${userId} is not in the authorized users list.`;
+
 const buildAdminProtectedMessage = (userId) =>
   `User ${userId} is admin and cannot be removed from admin access in the bot.`;
+
 const buildAccessGrantedMessage = () =>
   [
     "✅ Access granted",
@@ -111,19 +150,25 @@ const buildAccessGrantedMessage = () =>
     "You can now receive leads and use this bot.",
     "Press /start to open the menu.",
   ].join("\n");
+
 const buildAccessRemovedMessage = () =>
   [
     "⛔ Access removed",
     DIVIDER,
     "Your access to this bot has been removed by an admin.",
   ].join("\n");
+
 const buildOnlyAdminsCanViewUsersMessage = () =>
   "Only admins can view the users list.";
+
 const buildOnlyAdminsCanViewAdminsMessage = () =>
   "Only admins can view the admins list.";
+
 const buildOnlyAdminsCanAddUsersMessage = () => "Only admins can add users.";
+
 const buildOnlyAdminsCanRemoveUsersMessage = () =>
   "Only admins can remove users.";
+
 const buildMyIdMessage = (userId) =>
   [
     "🆔 Your Telegram ID",
@@ -139,6 +184,7 @@ module.exports = {
   buildAdminHelpMessage,
   buildAdminProtectedMessage,
   buildAdminsListMessage,
+  buildAdminStartMessage,
   buildAlreadyAdminMessage,
   buildCancelActionMessage,
   buildInvalidTelegramIdMessage,
@@ -155,4 +201,5 @@ module.exports = {
   buildUserNotAuthorizedMessage,
   buildUserRemovedMessage,
   buildUsersListMessage,
+  buildUserStartMessage,
 };

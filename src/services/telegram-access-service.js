@@ -6,6 +6,7 @@ const {
   buildAddUserUsageMessage,
   buildAdminHelpMessage,
   buildAdminProtectedMessage,
+  buildAdminStartMessage,
   buildAdminsListMessage: buildAdminsListText,
   buildAlreadyAdminMessage,
   buildCancelActionMessage,
@@ -23,6 +24,7 @@ const {
   buildUserNotAuthorizedMessage,
   buildUserRemovedMessage,
   buildUsersListMessage: buildUsersListText,
+  buildUserStartMessage,
 } = require("./telegram-texts");
 
 const BUTTONS = {
@@ -109,14 +111,24 @@ const createTelegramAccessService = ({
       type: "all_private_chats",
     });
 
-    await Promise.all(
-      adminIds.map((adminId) =>
-        telegramClient.setCommands(ADMIN_COMMANDS, {
+    const results = await Promise.allSettled(
+      adminIds.map(async (adminId) => {
+        await telegramClient.setCommands(ADMIN_COMMANDS, {
           chat_id: Number(adminId),
           type: "chat",
-        }),
-      ),
+        });
+
+        return adminId;
+      }),
     );
+
+    results.forEach((result, index) => {
+      if (result.status === "rejected") {
+        console.warn(
+          `Skipping admin command menu for ${adminIds[index]}: ${result.reason?.message || result.reason}`,
+        );
+      }
+    });
   };
 
   const getDisplayName = (user) => {
@@ -274,6 +286,14 @@ const createTelegramAccessService = ({
     );
   };
 
+  const sendAuthorizedStart = async (chatId, userId) => {
+    await sendAuthorizedText(
+      chatId,
+      userId,
+      isAdmin(userId) ? buildAdminStartMessage() : buildUserStartMessage(),
+    );
+  };
+
   const handlePendingAdminAction = async (chatId, userId, text) => {
     const pendingAction = getPendingAdminAction(userId);
 
@@ -319,6 +339,9 @@ const createTelegramAccessService = ({
 
     switch (parsedCommand.command) {
       case "/start":
+        clearPendingAdminAction(userId);
+        await sendAuthorizedStart(chatId, userId);
+        return;
       case "/help":
         clearPendingAdminAction(userId);
         await sendAuthorizedHelp(chatId, userId);
