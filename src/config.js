@@ -1,7 +1,6 @@
 const path = require("path");
 
 const {
-  normalizeEmail,
   normalizeOrigin,
   normalizeTelegramId,
   parseCommaSeparatedValues,
@@ -29,11 +28,6 @@ const loadConfig = (env = process.env) => {
         .filter(Boolean),
     ),
   ];
-  const leadRecipients = [
-    ...new Set(
-      parseCommaSeparatedValues(env.LEAD_RECIPIENTS).map(normalizeEmail),
-    ),
-  ];
   const allowedOrigins = [
     ...new Set(
       [...DEFAULT_DEV_ORIGINS, ...parseCommaSeparatedValues(env.ALLOWED_ORIGINS)]
@@ -43,20 +37,6 @@ const loadConfig = (env = process.env) => {
   ];
 
   const config = {
-    email: {
-      from: env.MAIL_FROM,
-      leadRecipients,
-      leadRecipientsHeader: leadRecipients.join(", "),
-      smtp: {
-        host: env.SMTP_HOST,
-        pass: env.SMTP_PASS,
-        port: parseInteger(env.SMTP_PORT, 587),
-        secure:
-          env.SMTP_SECURE === "true" ||
-          parseInteger(env.SMTP_PORT, 587) === 465,
-        user: env.SMTP_USER,
-      },
-    },
     paths: {
       accessFilePath: path.join(__dirname, "..", "data", "telegram-access.json"),
       dataDirPath: path.join(__dirname, "..", "data"),
@@ -92,18 +72,6 @@ const validateConfig = (config) => {
 
   if (config.telegram.adminIds.length === 0) {
     throw new Error("Missing TELEGRAM_ADMIN_IDS in .env");
-  }
-
-  if (
-    !config.email.smtp.host ||
-    !config.email.smtp.user ||
-    !config.email.smtp.pass ||
-    !config.email.from ||
-    config.email.leadRecipients.length === 0
-  ) {
-    throw new Error(
-      "Missing SMTP_HOST, SMTP_USER, SMTP_PASS, MAIL_FROM or LEAD_RECIPIENTS in .env",
-    );
   }
 };
 

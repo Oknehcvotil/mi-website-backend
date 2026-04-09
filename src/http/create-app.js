@@ -71,7 +71,7 @@ const createApp = ({ leadNotifier, serverConfig }) => {
 
       return res.status(200).json({
         success: true,
-        message: "Lead sent successfully to Telegram and email",
+        message: "Lead sent successfully to Telegram",
       });
     } catch (error) {
       console.error("Server error:", error);

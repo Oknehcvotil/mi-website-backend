@@ -1,4 +1,4 @@
-const nodemailer = require("nodemailer");
+const { Resend } = require("resend");
 
 const { escapeHtml } = require("../utils/normalizers");
 
@@ -20,25 +20,22 @@ const buildEmailHtml = ({ email, name, phone }) => `
   <p><strong>Email:</strong> ${escapeHtml(email)}</p>
 `;
 
-const createEmailService = ({ from, leadRecipientsHeader, smtp }) => {
-  const transport = nodemailer.createTransport({
-    auth: {
-      pass: smtp.pass,
-      user: smtp.user,
-    },
-    host: smtp.host,
-    port: smtp.port,
-    secure: smtp.secure,
-  });
+const createEmailService = ({ from, leadRecipients, resendApiKey }) => {
+  const resend = new Resend(resendApiKey);
 
   const sendLead = async ({ email, name, phone }) => {
-    await transport.sendMail({
+    const { error } = await resend.emails.send({
       from,
       html: buildEmailHtml({ email, name, phone }),
+      replyTo: email,
       subject: buildEmailSubject({ name }),
       text: buildEmailText({ email, name, phone }),
-      to: leadRecipientsHeader,
+      to: leadRecipients,
     });
+
+    if (error) {
+      throw new Error(`Resend email delivery failed: ${error.message}`);
+    }
   };
 
   return {

@@ -1,17 +1,14 @@
 const buildLeadText = ({ email, name, phone }) =>
   [
-    "New lead from website",
-    "---------------------",
-    `Name: ${name}`,
-    `Phone: ${phone}`,
-    `Email: ${email}`,
+    "🚀 New Lead from Website",
+    "━━━━━━━━━━━━━━",
+    `👤 Client: ${name}`,
+    `📞 Call: ${phone}`,
+    `📧 Email: ${email}`,
+    "━━━━━━━━━━━━━━",
   ].join("\n");
 
-const createLeadNotifier = ({
-  emailService,
-  telegramAccessService,
-  telegramClient,
-}) => {
+const createLeadNotifier = ({ telegramAccessService, telegramClient }) => {
   const sendLeadToTelegram = async ({ email, name, phone }) => {
     const recipients = telegramAccessService.getAuthorizedRecipientIds();
 
@@ -47,7 +44,7 @@ const createLeadNotifier = ({
   };
 
   const sendLead = async (lead) => {
-    await Promise.all([sendLeadToTelegram(lead), emailService.sendLead(lead)]);
+    await sendLeadToTelegram(lead);
   };
 
   return {

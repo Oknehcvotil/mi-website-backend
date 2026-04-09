@@ -34,12 +34,28 @@ const createTelegramClient = ({
     return data.result;
   };
 
-  const sendText = async (chatId, text) => {
-    await api("sendMessage", {
+  const sendText = async (chatId, text, options = {}) => {
+    const payload = {
       chat_id: chatId,
       disable_web_page_preview: true,
       text,
-    });
+    };
+
+    if (options.replyMarkup) {
+      payload.reply_markup = options.replyMarkup;
+    }
+
+    await api("sendMessage", payload);
+  };
+
+  const setCommands = async (commands, scope) => {
+    const payload = { commands };
+
+    if (scope) {
+      payload.scope = scope;
+    }
+
+    await api("setMyCommands", payload);
   };
 
   const delay = (timeoutMs) =>
@@ -80,6 +96,7 @@ const createTelegramClient = ({
 
   return {
     sendText,
+    setCommands,
     startPolling,
   };
 };

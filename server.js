@@ -3,7 +3,6 @@ require("dotenv").config();
 const { loadConfig } = require("./src/config");
 const { createApp } = require("./src/http/create-app");
 const { createLeadNotifier } = require("./src/services/lead-notifier");
-const { createEmailService } = require("./src/services/email-service");
 const {
   createTelegramAccessService,
 } = require("./src/services/telegram-access-service");
@@ -16,14 +15,12 @@ const startApplication = async () => {
   await accessStore.initialize();
 
   const telegramClient = createTelegramClient(config.telegram);
-  const emailService = createEmailService(config.email);
   const telegramAccessService = createTelegramAccessService({
     accessStore,
     adminIds: config.telegram.adminIds,
     telegramClient,
   });
   const leadNotifier = createLeadNotifier({
-    emailService,
     telegramAccessService,
     telegramClient,
   });
