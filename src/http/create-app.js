@@ -71,7 +71,7 @@ const createApp = ({ leadNotifier, serverConfig }) => {
 
       return res.status(200).json({
         success: true,
-        message: "Lead sent successfully to Telegram",
+        message: "Lead sent successfully",
       });
     } catch (error) {
       console.error("Server error:", error);
@@ -84,7 +84,7 @@ const createApp = ({ leadNotifier, serverConfig }) => {
   });
 
   app.get("/", (_, res) => {
-    res.send("Telegram lead backend is running");
+    res.send("Lead backend is running");
   });
 
   return app;

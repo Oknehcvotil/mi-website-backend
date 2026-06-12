@@ -8,7 +8,11 @@ const buildLeadText = ({ email, name, phone }) =>
     "━━━━━━━━━━━━━━",
   ].join("\n");
 
-const createLeadNotifier = ({ telegramAccessService, telegramClient }) => {
+const createLeadNotifier = ({
+  crmWebhookClient,
+  telegramAccessService,
+  telegramClient,
+}) => {
   const sendLeadToTelegram = async ({ email, name, phone }) => {
     const recipients = telegramAccessService.getAuthorizedRecipientIds();
 
@@ -43,8 +47,59 @@ const createLeadNotifier = ({ telegramAccessService, telegramClient }) => {
     }
   };
 
+  const sendLeadToCrm = async (lead) => {
+    if (!crmWebhookClient) {
+      return;
+    }
+
+    await crmWebhookClient.sendLead(lead);
+  };
+
   const sendLead = async (lead) => {
-    await sendLeadToTelegram(lead);
+    const deliveries = [
+      {
+        channel: "Telegram",
+        send: () => sendLeadToTelegram(lead),
+      },
+    ];
+
+    if (crmWebhookClient) {
+      deliveries.push({
+        channel: "CRM",
+        send: () => sendLeadToCrm(lead),
+      });
+    }
+
+    const results = await Promise.allSettled(
+      deliveries.map((delivery) => delivery.send()),
+    );
+    const failedChannels = results
+      .map((result, index) =>
+        result.status === "rejected"
+          ? {
+              channel: deliveries[index].channel,
+              message: result.reason?.message || String(result.reason),
+            }
+          : null,
+      )
+      .filter(Boolean);
+    const successfulCount = results.filter(
+      (result) => result.status === "fulfilled",
+    ).length;
+
+    if (successfulCount === 0) {
+      console.error("Lead delivery failure:", failedChannels);
+
+      throw new Error(
+        `Lead delivery failed for: ${failedChannels
+          .map(({ channel }) => channel)
+          .join(", ")}`,
+      );
+    }
+
+    if (failedChannels.length > 0) {
+      console.error("Partial lead delivery failure:", failedChannels);
+    }
   };
 
   return {

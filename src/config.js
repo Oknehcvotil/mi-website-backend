@@ -41,6 +41,10 @@ const loadConfig = (env = process.env) => {
       accessFilePath: path.join(__dirname, "..", "data", "telegram-access.json"),
       dataDirPath: path.join(__dirname, "..", "data"),
     },
+    crm: {
+      requestTimeoutMs: parseInteger(env.CRM_REQUEST_TIMEOUT_MS, 10000),
+      webhookUrl: env.CRM_WEBHOOK_URL?.trim() || "",
+    },
     server: {
       allowedOrigins,
       port: parseInteger(env.PORT, 3001),
@@ -66,6 +70,14 @@ const loadConfig = (env = process.env) => {
 };
 
 const validateConfig = (config) => {
+  if (config.crm.webhookUrl) {
+    try {
+      new URL(config.crm.webhookUrl);
+    } catch {
+      throw new Error("CRM_WEBHOOK_URL must be a valid URL");
+    }
+  }
+
   if (!config.telegram.botToken) {
     throw new Error("Missing TELEGRAM_BOT_TOKEN in .env");
   }

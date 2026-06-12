@@ -2,12 +2,13 @@
 
 Express backend for the MI AGENCY website contact form.
 
-This service accepts lead submissions from the frontend, validates the payload, applies basic spam protection, and forwards each lead to authorized recipients in Telegram.
+This service accepts lead submissions from the frontend, validates the payload, applies basic spam protection, and forwards each lead to authorized recipients in Telegram and to a CRM webhook.
 
 ## Features
 
 - `POST /api/contact` endpoint for website leads
 - Telegram lead delivery
+- CRM webhook delivery
 - Admin-managed Telegram access control
 - Reply keyboard for admins and authorized users
 - Telegram command menu via `setMyCommands`
@@ -60,6 +61,8 @@ Copy `.env.example` to `.env` and fill in the values:
 
 ```env
 PORT=3001
+CRM_WEBHOOK_URL=
+CRM_REQUEST_TIMEOUT_MS=10000
 TELEGRAM_BOT_TOKEN=your_telegram_bot_token
 TELEGRAM_ADMIN_IDS=123456789,987654321
 ALLOWED_ORIGINS=http://localhost:5173,https://your-frontend-domain.com
@@ -71,6 +74,8 @@ TRUST_PROXY=false
 ### Variable Reference
 
 - `PORT`: HTTP port used by the backend.
+- `CRM_WEBHOOK_URL`: Optional CRM webhook URL for JSON lead delivery.
+- `CRM_REQUEST_TIMEOUT_MS`: Timeout for CRM webhook delivery in milliseconds.
 - `TELEGRAM_BOT_TOKEN`: Telegram bot token created in BotFather.
 - `TELEGRAM_ADMIN_IDS`: Comma-separated list of Telegram user IDs with admin permissions.
 - `ALLOWED_ORIGINS`: Comma-separated list of allowed frontend origins for CORS.
@@ -150,7 +155,7 @@ The backend expects a `POST` request to `/api/contact` with JSON like this:
 ```json
 {
   "success": true,
-  "message": "Lead sent successfully to Telegram"
+  "message": "Lead sent successfully"
 }
 ```
 
@@ -191,7 +196,7 @@ This file is created automatically on first startup.
 
 ### `POST /api/contact`
 
-Accepts a lead from the website and forwards it to Telegram recipients.
+Accepts a lead from the website and forwards it to Telegram recipients and the configured CRM webhook.
 
 Possible responses:
 
@@ -204,7 +209,7 @@ Possible responses:
 Returns a simple health message:
 
 ```text
-Telegram lead backend is running
+  Lead backend is running
 ```
 
 ## Troubleshooting

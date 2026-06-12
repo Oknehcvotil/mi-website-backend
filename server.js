@@ -2,6 +2,7 @@ require("dotenv").config();
 
 const { loadConfig } = require("./src/config");
 const { createApp } = require("./src/http/create-app");
+const { createCrmWebhookClient } = require("./src/services/crm-webhook-client");
 const { createLeadNotifier } = require("./src/services/lead-notifier");
 const {
   createTelegramAccessService,
@@ -14,6 +15,9 @@ const startApplication = async () => {
   const accessStore = createAccessStore(config.paths);
   await accessStore.initialize();
 
+  const crmWebhookClient = config.crm.webhookUrl
+    ? createCrmWebhookClient(config.crm)
+    : null;
   const telegramClient = createTelegramClient(config.telegram);
   const telegramAccessService = createTelegramAccessService({
     accessStore,
@@ -21,6 +25,7 @@ const startApplication = async () => {
     telegramClient,
   });
   const leadNotifier = createLeadNotifier({
+    crmWebhookClient,
     telegramAccessService,
     telegramClient,
   });
@@ -34,6 +39,7 @@ const startApplication = async () => {
   });
 
   console.log(`Telegram admins: ${config.telegram.adminIds.join(", ")}`);
+  console.log(`CRM webhook: ${crmWebhookClient ? "enabled" : "disabled"}`);
   void telegramAccessService.startPolling();
 };
 
